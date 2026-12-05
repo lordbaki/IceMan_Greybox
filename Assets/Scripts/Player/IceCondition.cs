@@ -29,6 +29,9 @@ public class IceCondition : MonoBehaviour
     [Min(0.01f)] public float damageDisplayDuration = 0.90f;
     public float damageFloatDistance = 26f;
 
+    [Header("Camera Shake (Optional)")]
+    public CameraFollow gameplayCamera;
+
     [Header("Hurt Audio (Optional)")]
     public AudioSource hurtAudioSource;
     public AudioClip hurtSound;
@@ -108,7 +111,6 @@ public class IceCondition : MonoBehaviour
         if (currentIce <= 0f)
             FailRun();
     }
-
     public void TakeDamage(float amount)
     {
         TakeDamage(amount, false);
@@ -129,6 +131,9 @@ public class IceCondition : MonoBehaviour
         if (actualDamage > 0f)
         {
             ShowImpact(actualDamage);
+
+            if (gameplayCamera != null && maxIce > 0f)
+                gameplayCamera.PlayDamageShake(actualDamage / maxIce * 100f);
 
             if (playHurtSound && hurtAudioSource != null && hurtSound != null)
                 hurtAudioSource.PlayOneShot(hurtSound, hurtVolume);
@@ -193,7 +198,6 @@ public class IceCondition : MonoBehaviour
                 iceStatusText.text = status;
             iceStatusText.color = lowIce ? lowIceColor : Color.white;
         }
-
         if (icePercentText != null)
             icePercentText.color = lowIce ? lowIceColor : Color.white;
 
