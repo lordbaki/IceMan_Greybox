@@ -60,7 +60,7 @@ public class LandingDamage : MonoBehaviour
         float iceBefore =
             iceCondition.currentIce;
 
-        iceCondition.TakeDamage(damage, true);
+        iceCondition.TakeDamage(damage, true, "HARD LANDING!");
 
         float actualDamage =
             iceBefore - iceCondition.currentIce;

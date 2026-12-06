@@ -26,8 +26,8 @@ public class IceCondition : MonoBehaviour
     [Header("HUD Animation")]
     [Range(0f, 100f)] public float lowIceThreshold = 20f;
     [Min(0.01f)] public float flashDuration = 0.30f;
-    [Min(0.01f)] public float damageDisplayDuration = 0.90f;
-    public float damageFloatDistance = 26f;
+    [Min(0.01f)] public float damageDisplayDuration = 1.50f;
+    public float damageFloatDistance = 8f;
 
     [Header("Camera Shake (Optional)")]
     public CameraFollow gameplayCamera;
@@ -46,6 +46,7 @@ public class IceCondition : MonoBehaviour
     private float flashRemaining;
     private float damageRemaining;
     private float displayedDamage;
+    private string displayedDamageCause;
     private Vector2 damageStartPosition;
     private int lastDisplayedPercent = -1;
 
@@ -77,6 +78,7 @@ public class IceCondition : MonoBehaviour
             damageStartPosition = damageText.rectTransform.anchoredPosition;
             damageText.text = string.Empty;
             damageText.raycastTarget = false;
+            damageText.richText = true;
         }
 
         RefreshHUD();
@@ -117,6 +119,11 @@ public class IceCondition : MonoBehaviour
     }
     public void TakeDamage(float amount, bool playHurtSound)
     {
+        TakeDamage(amount, playHurtSound, "IMPACT!");
+    }
+
+    public void TakeDamage(float amount, bool playHurtSound, string damageCause)
+    {
         if (!melting || failed)
             return;
 
@@ -130,7 +137,7 @@ public class IceCondition : MonoBehaviour
         float actualDamage = iceBefore - currentIce;
         if (actualDamage > 0f)
         {
-            ShowImpact(actualDamage);
+            ShowImpact(actualDamage, damageCause);
 
             if (gameplayCamera != null && maxIce > 0f)
                 gameplayCamera.PlayDamageShake(actualDamage / maxIce * 100f);
@@ -145,12 +152,14 @@ public class IceCondition : MonoBehaviour
             FailRun();
     }
 
-    private void ShowImpact(float amount)
+    private void ShowImpact(float amount, string damageCause)
     {
-        // Combine fast consecutive impacts into one readable damage number.
-        displayedDamage = damageRemaining > 0f
+        // Combine only consecutive hits with the same cause so the label
+        // always describes the amount displayed.
+        displayedDamage = damageRemaining > 0f && displayedDamageCause == damageCause
             ? displayedDamage + amount
             : amount;
+        displayedDamageCause = damageCause;
 
         flashRemaining = flashDuration;
         damageRemaining = damageDisplayDuration;
@@ -159,7 +168,10 @@ public class IceCondition : MonoBehaviour
         {
             float percentLost = maxIce > 0f
                 ? displayedDamage / maxIce * 100f : 0f;
-            damageText.text = "-" + percentLost.ToString("0.#") + "%";
+            // Keep tiny positive damage notifications readable without changing actual damage.
+            float displayPercent = percentLost > 0f ? Mathf.Max(1f, percentLost) : 0f;
+            string amountText = "-" + displayPercent.ToString("0.#") + "%";
+            damageText.text = "<size=80%>" + damageCause + "</size>  " + amountText;
             damageText.rectTransform.anchoredPosition = damageStartPosition;
         }
     }
@@ -214,7 +226,7 @@ public class IceCondition : MonoBehaviour
 
             Color numberColor = impactColor;
             numberColor.a *= 1f - Mathf.SmoothStep(0f, 1f,
-                Mathf.InverseLerp(0.45f, 1f, progress));
+                Mathf.InverseLerp(0.75f, 1f, progress));
             damageText.color = numberColor;
         }
         else
@@ -229,7 +241,6 @@ public class IceCondition : MonoBehaviour
     {
         if (!melting || failed || amount <= 0f || currentIce <= 0f)
             return false;
-
         // Record only the ice actually lost, before a possible FailRun.
         float actualDamage = currentIce -
             Mathf.Clamp(currentIce - amount, 0f, maxIce);
@@ -240,7 +251,7 @@ public class IceCondition : MonoBehaviour
         if (runStats != null)
             runStats.AddSpikeDamage(actualDamage);
 
-        TakeDamage(amount, true);
+        TakeDamage(amount, true, "SPIKE DAMAGE!");
         return true;
     }
 

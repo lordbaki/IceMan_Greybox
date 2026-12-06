@@ -2,6 +2,9 @@ using UnityEngine;
 using TMPro;
 using System.Collections;
 using System.Collections.Generic;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 public class RaceCountdown : MonoBehaviour
 {
@@ -114,7 +117,6 @@ public class RaceCountdown : MonoBehaviour
             points.Add(shot.position);
             rotations.Add(shot.rotation);
         }
-
         if (points.Count < 2)
         {
             Debug.LogWarning("Course preview needs at least two distinct camera points.");
@@ -194,7 +196,18 @@ public class RaceCountdown : MonoBehaviour
         }
 
         // Hold the initial frame briefly, then move continuously.
-        yield return new WaitForSecondsRealtime(0.15f);
+        float openingEnd = Time.realtimeSinceStartup + 0.15f;
+        // Wait one frame so the menu's confirm press cannot skip the intro.
+        yield return null;
+        while (Time.realtimeSinceStartup < openingEnd)
+        {
+            if (PreviewSkipPressed())
+            {
+                RestoreGameplayView();
+                yield break;
+            }
+            yield return null;
+        }
 
         float elapsed = 0f;
         int segment = 0;
@@ -202,6 +215,12 @@ public class RaceCountdown : MonoBehaviour
 
         while (elapsed < times[segments])
         {
+            if (PreviewSkipPressed())
+            {
+                RestoreGameplayView();
+                yield break;
+            }
+
             while (segment < segments - 1 && elapsed >= times[segment + 1])
                 segment++;
 
@@ -218,7 +237,6 @@ public class RaceCountdown : MonoBehaviour
                 (-2f * t3 + 3f * t2) * d1 +
                 (t3 - t2) * speeds[segment + 1] * legTime;
             targetDistance = Mathf.Clamp(targetDistance, d0, d1);
-
             while (sample < sampleCount && distances[sample] < targetDistance)
                 sample++;
             float fraction = Mathf.InverseLerp(
@@ -242,10 +260,44 @@ public class RaceCountdown : MonoBehaviour
         previewCamera.transform.SetPositionAndRotation(
             points[points.Count - 1], rotations[rotations.Count - 1]);
 
-        if (finishHold > 0f)
-            yield return new WaitForSecondsRealtime(finishHold);
+        float finishEnd = Time.realtimeSinceStartup + finishHold;
+        while (Time.realtimeSinceStartup < finishEnd)
+        {
+            if (PreviewSkipPressed())
+            {
+                RestoreGameplayView();
+                yield break;
+            }
+            yield return null;
+        }
 
         RestoreGameplayView();
+    }
+
+    private bool PreviewSkipPressed()
+    {
+        // Poll every rendered frame, even while Time.timeScale is zero.
+        if (!previewRunning)
+            return false;
+
+#if ENABLE_INPUT_SYSTEM
+        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+            return true;
+
+        foreach (Gamepad pad in Gamepad.all)
+        {
+            if (pad.buttonSouth.wasPressedThisFrame)
+                return true;
+        }
+#endif
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKeyDown(KeyCode.Space) ||
+            Input.GetKeyDown(KeyCode.JoystickButton0))
+            return true;
+#endif
+
+        return false;
     }
 
     Vector3 EvaluatePath(List<Vector3> points, float parameter)
@@ -300,7 +352,6 @@ public class RaceCountdown : MonoBehaviour
         if (iceHUD != null)
             iceHUD.SetActive(hudWasActive);
     }
-
     IEnumerator StartMusicAfterDelay()
     {
         float delay = musicStartDelay;
