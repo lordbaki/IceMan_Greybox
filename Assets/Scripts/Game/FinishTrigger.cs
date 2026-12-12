@@ -62,7 +62,6 @@ public class FinishTrigger : MonoBehaviour
             if (finishResultText != null)
             {
                 finishResultText.text =
-                    "Ice Remaining: " +
                     Mathf.RoundToInt(
                         percentage
                     ) +

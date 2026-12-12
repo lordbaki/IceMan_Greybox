@@ -50,52 +50,46 @@ public class ResultsUI : MonoBehaviour
             statsText == null)
             return;
 
-        float totalIceLost =
-            iceCondition.maxIce -
-            iceCondition.currentIce;
+        float maxIce = iceCondition.maxIce;
+        float totalIceLost = Mathf.Max(0f, maxIce - iceCondition.currentIce);
+        int remaining = Mathf.RoundToInt(Mathf.Clamp(
+            iceCondition.GetIcePercentage(), 0f, 100f));
+
+        int tenths = Mathf.Max(0, Mathf.RoundToInt(runStats.runTime * 10f));
+        string deliveryTime = (tenths / 600) + ":" +
+            ((tenths / 10) % 60).ToString("00") + "." + (tenths % 10);
 
         statsText.text =
-            "Run Time: " +
-            runStats.runTime.ToString("F1") +
-            " sec\n\n" +
+            "<align=center><size=66><color=#FFFFFF>" + remaining + "%</color></size>\n" +
+            "<size=23><color=#B9CDDD>ICE REMAINING</color></size>\n\n" +
+            "<align=left><size=26>" +
+            StatRow("DELIVERY TIME", deliveryTime, "#FFFFFF") + "\n" +
+            StatRow("TOTAL ICE LOST", IcePercent(totalIceLost, maxIce), "#FFFFFF") + "\n\n" +
+            "</size>" +
+            "<align=center><size=28><color=#72DCFF>ICE LOSS BREAKDOWN</color></size>\n" +
+            "<align=left><size=26>" +
+            StatRow("MELTING", IcePercent(runStats.meltDamage, maxIce), "#72DCFF") + "\n" +
+            StatRow("HAMMER DAMAGE", IcePercent(runStats.hammerDamage, maxIce), "#FF8585") + "\n" +
+            StatRow("LANDING DAMAGE", IcePercent(runStats.landingDamage, maxIce), "#FF8585") + "\n" +
+            StatRow("SPIKE DAMAGE", IcePercent(runStats.spikeDamage, maxIce), "#FF8585") + "\n\n" +
+            StatRow("HAMMER HITS", runStats.hammerHits.ToString(), "#FFFFFF") + "\n" +
+            StatRow("SPIKE HITS", runStats.spikeHits.ToString(), "#FFFFFF") + "\n" +
+            StatRow("HARDEST LANDING", runStats.hardestLanding.ToString("F2") + " m/s", "#FFFFFF") +
+            "</size>";
+    }
 
-            "Melt Damage: " +
-            runStats.meltDamage.ToString("F1") +
-            "\n" +
+    private static string IcePercent(float amount, float maxIce)
+    {
+        float percent = maxIce > 0f ? Mathf.Max(0f, amount / maxIce * 100f) : 0f;
+        if (percent > 0f && percent < 0.1f)
+            return "<noparse><0.1%</noparse>";
+        return percent.ToString("0.#") + "%";
+    }
 
-            "Hammer Damage: " +
-            runStats.hammerDamage.ToString("F1") +
-            "\n" +
-
-            "Landing Damage: " +
-            runStats.landingDamage.ToString("F1") +
-            "\n" +
-
-            "Spike Damage: " +
-            runStats.spikeDamage.ToString("F1") +
-            "\n\n" +
-
-            "Hammer Hits: " +
-            runStats.hammerHits +
-            "\n" +
-
-            "Spike Hits: " +
-            runStats.spikeHits +
-            "\n" +
-
-            "Hardest Landing: " +
-            runStats.hardestLanding.ToString("F2") +
-            "\n\n" +
-
-            "Total Ice Lost: " +
-            totalIceLost.ToString("F1") +
-            "\n" +
-
-            "Ice Delivered: " +
-            Mathf.RoundToInt(
-                iceCondition.GetIcePercentage()
-            ) +
-            "%";
+    private static string StatRow(string label, string value, string valueColor)
+    {
+        return "<color=#D4DFE9>" + label + "</color>" +
+               "<pos=72%><color=" + valueColor + ">" + value + "</color>";
     }
 
     public void ShowStats()
